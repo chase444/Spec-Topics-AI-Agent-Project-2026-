@@ -1,7 +1,7 @@
 import streamlit as st
 import base64
 import json
-import os
+import urllib.parse
 from openai import OpenAI
 from duckduckgo_search import DDGS
 
@@ -27,7 +27,6 @@ if st.button("Generate Punch Instructions"):
             try:
                 base64_image = encode_image(uploaded_file)
                 
-                # 1. Ask GPT to output JSON and generate a specific search query
                 system_prompt = f"""
                 You are a master superintendent. Look at the image and the notes: "{owner_notes}".
                 
@@ -40,7 +39,7 @@ if st.button("Generate Punch Instructions"):
                 
                 response = client.chat.completions.create(
                     model="gpt-4o",
-                    response_format={ "type": "json_object" },
+                    response_format={"type": "json_object"},
                     messages=[
                         {
                             "role": "user",
@@ -53,25 +52,28 @@ if st.button("Generate Punch Instructions"):
                     max_tokens=600
                 )
                 
-                # 2. Parse the JSON returned by GPT-4o
                 result_data = json.loads(response.choices[0].message.content)
                 
-                # 3. Use DuckDuckGo to find a reference image based on GPT's query
                 st.success("Analysis Complete!")
                 st.markdown(f"### 🛠️ Required Fix ({target_language})")
                 st.write(result_data["translation"])
                 
                 st.markdown("### 📸 Reference: The Correct Way")
-                st.write(f"*Searching web for: '{result_data['search_query']}'*")
+                st.write(f"*Search query: '{result_data['search_query']}'*")
                 
-                # Search for the image
-                search_results = DDGS().images(result_data["search_query"], max_results=1)
+                # Try DuckDuckGo, but don't crash if the cloud server times out
+                try:
+                    search_results = DDGS().images(result_data["search_query"], max_results=1)
+                    if search_results:
+                        ref_image_url = search_results[0]['image']
+                        st.image(ref_image_url, caption="Best practice reference from the web")
+                except Exception:
+                    st.info("Live image preview timed out on the cloud server. Use the button below to view reference photos directly.")
                 
-                if search_results:
-                    ref_image_url = search_results[0]['image']
-                    st.image(ref_image_url, caption="Best practice reference from the web")
-                else:
-                    st.info("No visual reference found for this specific issue.")
+                # Always show a reliable clickable Google Images button
+                encoded_query = urllib.parse.quote_plus(result_data["search_query"])
+                google_url = f"https://www.google.com/search?tbm=isch&q={encoded_query}"
+                st.link_button("🔍 View 'Correct Way' Photos on Google Images", google_url)
                     
             except Exception as e:
                 st.error(f"An error occurred: {e}")
