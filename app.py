@@ -17,7 +17,7 @@ st.write("Upload a punch list photo to get a clean summary and a visual referenc
 
 # --- Inputs ---
 uploaded_file = st.file_uploader("1. Upload Punch List Photo", type=["jpg", "jpeg", "png"])
-owner_notes = st.text_area("2. Owner Notes", placeholder="Paste the jumbled notes here...")
+owner_notes = st.text_area("2. Owner Notes", placeholder="Enter/Paste punch notes here...")
 target_language = st.selectbox("3. Target Language for Laborer", ["Spanish", "Portuguese", "Polish", "French", "English"])
 
 # --- Processing logic ---
